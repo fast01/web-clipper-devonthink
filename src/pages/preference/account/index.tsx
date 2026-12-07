@@ -77,20 +77,27 @@ class Page extends React.Component<PageProps, PageState> {
     this.toggleAccountModal(currentAccount);
   };
 
-  handleAdd = (id: string, userInfo: any) => {
+  handleAdd = (id: string, userInfo: any, displayName?: string) => {
     const { form } = this.props;
     form.validateFields((error, values) => {
       if (error) {
         return;
       }
-      const { type, defaultRepositoryId, imageHosting, ...info } = values;
+      const {
+        type,
+        defaultRepositoryId,
+        imageHosting,
+        displayName: formDisplayName,
+        ...info
+      } = values;
+      const name = (displayName || formDisplayName || '').trim();
       this.props.asyncAddAccount({
         id,
         type,
         defaultRepositoryId,
         imageHosting,
         info,
-        userInfo,
+        userInfo: name ? { ...userInfo, name } : userInfo,
         callback: this.handleCancel,
       });
     });
@@ -116,18 +123,25 @@ class Page extends React.Component<PageProps, PageState> {
     );
   };
 
-  handleEditAccount = (id: string, userInfo: any, newId: string) => {
+  handleEditAccount = (id: string, userInfo: any, newId: string, displayName?: string) => {
     const { form, asyncUpdateAccount } = this.props;
     form.validateFields((error, values) => {
       if (error) {
         return;
       }
-      const { type, defaultRepositoryId, imageHosting, ...info } = values;
+      const {
+        type,
+        defaultRepositoryId,
+        imageHosting,
+        displayName: formDisplayName,
+        ...info
+      } = values;
+      const name = (displayName || formDisplayName || '').trim();
       asyncUpdateAccount({
         account: { type, defaultRepositoryId, imageHosting, info },
         id,
         newId,
-        userInfo,
+        userInfo: name ? { ...userInfo, name } : userInfo,
         callback: () => {
           this.handleCancel();
         },

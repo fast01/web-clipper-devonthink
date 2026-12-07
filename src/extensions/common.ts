@@ -34,6 +34,9 @@ export interface ContentScriptContext {
 
 export interface Message {
   info(content: string): void;
+  success(content: string): void;
+  error(content: string): void;
+  loading(content: string, duration?: number): { (): void };
 }
 
 export interface UploadImageRequest {

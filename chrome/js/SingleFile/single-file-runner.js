@@ -31,6 +31,72 @@
     );
   };
 
+  // Build a stable CSS path so the same element can be found in the
+  // SingleFile snapshot (which is a clone of the live document).
+  function elementPath(el) {
+    var parts = [];
+    while (el && el.nodeType === 1) {
+      var parent = el.parentElement;
+      var index = parent ? Array.prototype.indexOf.call(parent.children, el) : 0;
+      parts.unshift(el.tagName.toLowerCase() + ':nth-child(' + (index + 1) + ')');
+      el = parent;
+    }
+    return parts.join(' > ');
+  }
+
+  // SingleFile's `selected` mode expects a very specific marking chain in the
+  // cloned DOM and easily yields an empty document. Instead, capture the full
+  // snapshot (resources already inlined), then extract the selected subtree
+  // from that snapshot and keep the snapshot head with all inlined styles.
+  function getSelectionPaths() {
+    var selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) {
+      return null;
+    }
+    var range = selection.getRangeAt(0);
+    var root = range.commonAncestorContainer;
+    if (root.nodeType === 3) {
+      root = root.parentElement;
+    }
+    if (
+      root &&
+      root.nodeType === 1 &&
+      root !== document.body &&
+      root !== document.documentElement
+    ) {
+      return [elementPath(root)];
+    }
+    var paths = [];
+    Array.prototype.forEach.call(document.body.children, function (child) {
+      if (range.intersectsNode(child)) {
+        paths.push(elementPath(child));
+      }
+    });
+    return paths.length ? paths : null;
+  }
+
+  function extractSelection(content, paths) {
+    var parsed = new DOMParser().parseFromString(content, 'text/html');
+    var head = parsed.head ? parsed.head.innerHTML : '';
+    var pieces = [];
+    paths.forEach(function (path) {
+      var el = parsed.querySelector(path);
+      if (el) {
+        pieces.push(el.outerHTML);
+      }
+    });
+    if (!pieces.length) {
+      return content;
+    }
+    return (
+      '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+      head +
+      '</head><body>' +
+      pieces.join('\n') +
+      '</body></html>'
+    );
+  }
+
   try {
     if (!window.singlefile || typeof window.singlefile.getPageData !== 'function') {
       send('', 'SingleFile Core not loaded (window.singlefile undefined)');
@@ -38,31 +104,29 @@
     }
 
     var config = payload.config || {};
-    if (config.selected) {
-      var selection = window.getSelection();
-      if (!selection || selection.rangeCount === 0) {
-        send('', 'No selection');
-        return;
-      }
-      var range = selection.getRangeAt(0);
-      var root = range.commonAncestorContainer;
-      if (root.nodeType === 3) {
-        root = root.parentElement;
-      }
-      // SingleFile keeps elements marked with this attribute and drops the rest.
-      if (root && root.setAttribute) {
-        root.setAttribute('data-single-file-selected-content', '');
-      }
+    var paths = config.selected ? getSelectionPaths() : null;
+    if (config.selected && !paths) {
+      send('', 'No selection');
+      return;
     }
+    var snapshotConfig = {};
+    for (var key in config) {
+      snapshotConfig[key] = config[key];
+    }
+    snapshotConfig.selected = false;
 
     window.singlefile
-      .getPageData(config, {
+      .getPageData(snapshotConfig, {
         fetch: function () {
           return fetch.apply(window, arguments);
         },
       })
       .then(function (data) {
-        send(data && data.content);
+        var content = (data && data.content) || '';
+        if (paths) {
+          content = extractSelection(content, paths);
+        }
+        send(content);
       })
       .catch(function (e) {
         send('', String((e && e.message) || e));

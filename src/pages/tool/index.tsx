@@ -8,7 +8,7 @@ import { connect, routerRedux } from 'dva';
 import { GlobalStore } from '@/common/types';
 import { isEqual } from 'lodash';
 import { ToolContainer } from 'components/container';
-import { selectRepository, asyncChangeAccount } from 'pageActions/clipper';
+import { selectRepository, asyncChangeAccount, changeData } from 'pageActions/clipper';
 import { asyncRunExtension } from 'pageActions/userPreference';
 import Section from 'components/section';
 import { DvaRouterProps } from 'common/types';
@@ -44,6 +44,7 @@ const mapStateToProps = ({
   return {
     hasEditor: typeof clipperData['/editor'] !== 'undefined',
     loadingAccount,
+    toolRunning: !!loading.effects[asyncRunExtension.started.type],
     accounts,
     currentImageHostingService,
     url,
@@ -66,6 +67,7 @@ const Page = React.memo<PageProps>(
       currentAccount,
       currentRepository,
       loadingAccount,
+      toolRunning,
       url,
       currentImageHostingService,
       history: {
@@ -194,6 +196,7 @@ const Page = React.memo<PageProps>(
         {header}
         <ToolExtensions
           extensions={toolExtensions}
+          disabled={toolRunning}
           onClick={extension =>
             dispatch(
               asyncRunExtension.started({
@@ -206,7 +209,12 @@ const Page = React.memo<PageProps>(
         <ClipExtension
           hasEditor={hasEditor}
           extensions={clipExtensions}
-          onClick={router => push(router)}
+          onClick={router => {
+            // Switching clip modes must re-run that mode's extraction instead
+            // of showing a stale cached result from a previous visit.
+            dispatch(changeData({ data: undefined, pathName: router }));
+            push(router);
+          }}
           pathname={pathname}
         />
         <Section className={styles.section} title={<FormattedMessage id="tool.repository" />}>

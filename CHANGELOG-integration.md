@@ -9,6 +9,14 @@
 - `eb074fe` vendor SingleFile Core（manifest 声明 web_accessible_resources + getSingleFileData IPC）
 - `3ff773b` 两个 ToolExtension（Save as HTML / Save selection as HTML）+ ToolContext.captureHtml + DT HTML 模式改用 SingleFile 快照
 
+## 真机反馈修复（2026-12-07 14:35）
+- HTML 保存按钮：点击即显示「已触发保存，正在生成自包含 HTML…」loading 提示，完成/失败给出明确结果；执行中禁用所有工具按钮，避免重复点击下载多份。
+- 工具扩展的 `afterRun` 不再返回 HTML 内容写回剪藏编辑器：原来会把 SingleFile 源码塞进左侧预览框，并让后续切换「整个页面 / 手动选取 / 智能提取」一直显示陈旧 HTML。现在保留原有剪藏数据。
+- 切换剪藏模式时主动清掉该模式缓存，强制重新执行提取：手动选取会重新回到页面选择区域，智能提取会重新抽取 Markdown。
+- 区域 HTML 改为：先抓完整 SingleFile 快照（资源已内联），再按选区 CSS 路径从快照中提取对应 DOM 子树并保留快照 head 样式，避免原 `selected` 模式产出空白 HTML。
+- 账号显示名从 DEVONthink 专属改为**所有服务通用**：添加/编辑账号表单新增「显示名称」，留空则用服务默认名；别名只用于展示，不传给后端服务。DEVONthink 自己的 label 仍保留（用于让相同配置的 MD/HTML 两个账号共存的 ID 区分）。
+- 添加账号「校验」按钮改为一次点击完成校验 + 添加，不必点第二次。
+
 ## CSP 修复（2026-12-07）
 - `getSingleFileData()` 原先往页面注入 inline `<script>`，被页面 CSP `script-src` 拦截（`Executing inline script violates ...`），导致两个 HTML 保存按钮“无反应”
 - 改为：payload 放 `<script type="application/json">` 数据节点，runner 用外部扩展脚本 `SingleFile/single-file-runner.js` 注入；manifest 已声明该资源为 web accessible

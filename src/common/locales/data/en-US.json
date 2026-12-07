@@ -128,6 +128,7 @@
   "preference.accountList.imageHost": "",
   "preference.accountList.login": "",
   "preference.accountList.type": "",
+  "preference.accountList.displayName": "Display name",
   "preference.accountList.verify": "",
   "preference.accountList.verifying": "",
   "preference.basic.configLanguage.description": "My native language is Chinese,Welcome to submit a translation on {GitHub}.",

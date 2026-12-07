@@ -16,14 +16,22 @@ export default new ToolExtension(
   },
   {
     run: ({ document }) => document.title,
-    afterRun: async ({ captureHtml, createAndDownloadFile, result, message }) => {
-      const html = await captureHtml({ selected: true });
-      if (!html) {
-        message.info('No selection found. Select text on the page first.');
-        return '';
+    afterRun: async ({ captureHtml, createAndDownloadFile, result, data, message }) => {
+      const closeLoading = message.loading('已触发区域保存，正在生成自包含 HTML…', 0);
+      try {
+        const html = await captureHtml({ selected: true });
+        if (!html) {
+          message.info('未找到选区，请先在页面上选中内容再保存。');
+          return data;
+        }
+        createAndDownloadFile(`${result || 'selection'}-selection.html`, html);
+        message.success('选区 HTML 已生成，浏览器将开始下载');
+      } catch (error) {
+        message.error(`保存选区 HTML 失败：${(error as Error).message}`);
+      } finally {
+        closeLoading();
       }
-      createAndDownloadFile(`${result || 'selection'}-selection.html`, html);
-      return html;
+      return data;
     },
   }
 );

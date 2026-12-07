@@ -8,10 +8,11 @@ import { IExtensionWithId } from '@/extensions/common';
 
 type ToolExtensionsProps = {
   extensions: IExtensionWithId[];
+  disabled?: boolean;
   onClick(router: IExtensionWithId): void;
 };
 
-const ToolExtensions: React.FC<ToolExtensionsProps> = ({ extensions, onClick }) => {
+const ToolExtensions: React.FC<ToolExtensionsProps> = ({ extensions, disabled, onClick }) => {
   if (extensions.length === 0) {
     return null;
   }
@@ -29,7 +30,8 @@ const ToolExtensions: React.FC<ToolExtensionsProps> = ({ extensions, onClick }) 
         <Button
           key={o.id}
           className={styles.menuButton}
-          title={o.manifest.description}
+          title={disabled ? '正在保存中，请稍候…' : o.manifest.description}
+          disabled={disabled}
           onClick={() => onClick(o)}
         >
           <IconFont type={o.manifest.icon} />

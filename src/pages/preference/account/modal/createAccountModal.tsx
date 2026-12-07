@@ -1,8 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect, useRef } from 'react';
 import { QuestionCircleOutlined } from '@ant-design/icons';
 import { Form } from '@ant-design/compatible';
 import '@ant-design/compatible/assets/index.less';
-import { Modal, Select, Divider } from 'antd';
+import { Modal, Select, Divider, Input } from 'antd';
 import { FormComponentProps } from '@ant-design/compatible/lib/form';
 import styles from './index.less';
 import { ImageHostingServiceMeta, BUILT_IN_IMAGE_HOSTING_ID, getServicePermission } from 'common/backend';
@@ -24,7 +24,7 @@ type PageOwnProps = {
   imageHosting: ImageHosting[];
   visible: boolean;
   onCancel(): void;
-  onAdd(id: string, userInfo: any): void;
+  onAdd(id: string, userInfo: any, displayName?: string): void;
 };
 type PageProps = PageOwnProps & FormComponentProps;
 
@@ -57,6 +57,14 @@ const Page: React.FC<PageProps> = ({
     okText,
     oauthLink,
   } = useVerifiedAccount({ form, services: servicesMeta });
+  // First click on "Verify" should finish the whole add flow: verify, then add.
+  const autoAddRef = useRef(false);
+  useEffect(() => {
+    if (autoAddRef.current && verified && id) {
+      autoAddRef.current = false;
+      onAdd(id, userInfo, form.getFieldValue('displayName'));
+    }
+  }, [verified, id, userInfo, onAdd, form]);
 
   const imageHostingWithBuiltIn = useMemo(() => {
     const res = [...imageHosting];
@@ -90,8 +98,9 @@ const Page: React.FC<PageProps> = ({
       });
       onCancel();
     } else if (verified && id) {
-      onAdd(id, userInfo);
+      onAdd(id, userInfo, form.getFieldValue('displayName'));
     } else {
+      autoAddRef.current = true;
       loadAccount();
     }
   };
@@ -124,6 +133,13 @@ const Page: React.FC<PageProps> = ({
               ))}
             </Select>
           )}
+        </Form.Item>
+        <Form.Item
+          label={<FormattedMessage id="preference.accountList.displayName" defaultMessage="Display name" />}
+        >
+          {getFieldDecorator('displayName', {
+            initialValue: '',
+          })(<Input placeholder="Optional account name (leave blank to use service default)" />)}
         </Form.Item>
         {!oauthLink && serviceForm}
         {!oauthLink && (

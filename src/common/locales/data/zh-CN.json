@@ -144,6 +144,7 @@
   "preference.accountList.imageHost": "图床",
   "preference.accountList.login": "授权登录",
   "preference.accountList.type": "类型",
+  "preference.accountList.displayName": "显示名称",
   "preference.accountList.verify": "校验",
   "preference.accountList.verifying": "校验中",
   "preference.basic.configLanguage.description": "欢迎在 {GitHub} 提交翻译",

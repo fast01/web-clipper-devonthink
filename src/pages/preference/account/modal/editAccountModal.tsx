@@ -2,7 +2,7 @@ import React, { useMemo, useEffect } from 'react';
 import { QuestionCircleOutlined } from '@ant-design/icons';
 import { Form } from '@ant-design/compatible';
 import '@ant-design/compatible/assets/index.less';
-import { Modal, Select } from 'antd';
+import { Modal, Select, Input } from 'antd';
 import { FormComponentProps } from '@ant-design/compatible/lib/form';
 import styles from './index.less';
 import { ImageHostingServiceMeta } from 'common/backend';
@@ -23,7 +23,7 @@ type PageOwnProps = {
   currentAccount: AccountPreference;
   visible: boolean;
   onCancel(): void;
-  onEdit(oldId: string, userInfo: any, newId: string): void;
+  onEdit(oldId: string, userInfo: any, newId: string, displayName?: string): void;
 };
 type PageProps = PageOwnProps & FormComponentProps;
 
@@ -98,7 +98,7 @@ const Page: React.FC<PageProps> = ({
       onCancel={onCancel}
       onOk={() => {
         if (verified) {
-          onEdit(currentAccount.id, userInfo, id!);
+          onEdit(currentAccount.id, userInfo, id!, form.getFieldValue('displayName'));
         } else {
           loadAccount();
         }
@@ -119,6 +119,13 @@ const Page: React.FC<PageProps> = ({
               ))}
             </Select>
           )}
+        </Form.Item>
+        <Form.Item
+          label={<FormattedMessage id="preference.accountList.displayName" defaultMessage="Display name" />}
+        >
+          {getFieldDecorator('displayName', {
+            initialValue: currentAccount.name || '',
+          })(<Input placeholder="Optional account name (leave blank to use service default)" />)}
         </Form.Item>
         {serviceForm}
         <Form.Item

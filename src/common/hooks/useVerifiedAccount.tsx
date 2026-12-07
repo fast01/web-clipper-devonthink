@@ -52,7 +52,8 @@ const useVerifiedAccount = ({ form, services, initAccount }: UseVerifiedAccountP
       if (error) {
         return;
       }
-      const { type, defaultRepositoryId, imageHosting, ...info } = values;
+      // `displayName` is a UI-only account alias; never pass it to services.
+      const { type, defaultRepositoryId, imageHosting, displayName, ...info } = values;
       run(info);
     });
   }, [form, run]);
@@ -100,7 +101,7 @@ const useVerifiedAccount = ({ form, services, initAccount }: UseVerifiedAccountP
 
   const _formInfo = useMemo(() => {
     const values = form.getFieldsValue();
-    const { defaultRepositoryId, type: curT, imageHosting, ...info } = values;
+    const { defaultRepositoryId, type: curT, imageHosting, displayName, ...info } = values;
     if (type !== curT) {
       return null;
     }
