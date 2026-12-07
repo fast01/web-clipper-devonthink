@@ -172,6 +172,13 @@ module.exports = {
         to: resolve('dist/chrome/icons'),
         ignore: ['.*'],
       },
+      {
+        // Folder Action helper scripts ship with the extension so a fresh
+        // install can enable oversized-clip auto-import into DEVONthink.
+        from: resolve('scripts'),
+        to: resolve('dist/chrome/scripts'),
+        ignore: ['.*'],
+      },
     ]),
     new WebpackCreateExtensionManifestPlugin({
       output: resolve('dist'),

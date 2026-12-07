@@ -83,3 +83,9 @@
 - 用户反馈：手动选取选错后，再次点击「手动选取」没有反应。根因是 `ClipExtension.tsx` 的 `handleClick` 显式忽略了 `pluginRouter === pathname` 的点击。
 - 改为始终转发点击；`pages/tool/index.tsx` 仍先清掉该模式缓存（`changeData(data: undefined)`），让 `TextEditor.componentDidUpdate → checkExtension` 重新执行扩展；只有模式真的变化时才 `push(router)`，避免无意义路由跳转。
 - 效果：重复点击当前模式会重新进入 Highlighter 选区；ESC 仍可取消。测试 47 passed / 4 skipped，webpack 构建成功，产物已同步 `web-clipper-ex`。
+
+## 文档与交付整理（2026-12-07 18:24）
+- `README.md` 前置补充本 fork 的改动清单、实现要点（URL command 用法、SingleFile 注入与选区标记、超限回退与 Folder Action、AGPL 许可）和新机器完整安装使用步骤；Support Site 列表加入 DEVONthink / SingleFile。
+- `webpack/webpack.common.js` 增加 CopyWebpackPlugin 规则，把仓库根目录 `scripts/` 复制到 `dist/chrome/scripts/`，Release zip 与本地构建都自带 Folder Action 脚本。
+- `git remote origin` 改为 `https://github.com/fast01/web-clipper-devonthink`（未 push）。
+- 测试 47 passed / 4 skipped；webpack 构建确认 `dist/chrome/scripts/` 含两个 `.applescript`；产物已同步 `web-clipper-ex`。
