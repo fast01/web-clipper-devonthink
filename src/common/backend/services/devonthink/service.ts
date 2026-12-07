@@ -22,16 +22,23 @@ function normalizeDestination(destination: string): string {
 export default class DevonThinkService implements DocumentService {
   constructor(private config: DevonThinkFormConfig) {}
 
-  getId = () => md5(JSON.stringify(this.config));
+  // An empty label is omitted so ids of accounts created before this field
+  // existed stay stable. A custom label also makes otherwise identical
+  // configurations (same format/destination) distinct accounts.
+  getId = () => md5(JSON.stringify({ ...this.config, label: this.config.label || undefined }));
 
-  getUserInfo = async () => ({
-    name: 'DEVONthink',
-    avatar: '',
-    homePage: 'https://www.devontechnologies.com/apps/devonthink',
-    description: this.config.destination
-      ? `Destination: ${this.config.destination}`
-      : 'DEVONthink Inbox',
-  });
+  getUserInfo = async () => {
+    const label = (this.config.label || '').trim();
+    const format = this.config.format === 'html' ? 'HTML' : 'Markdown';
+    return {
+      name: label || `DEVONthink (${format})`,
+      avatar: '',
+      homePage: 'https://www.devontechnologies.com/apps/devonthink',
+      description: this.config.destination
+        ? `Destination: ${this.config.destination}`
+        : 'DEVONthink Inbox',
+    };
+  };
 
   getRepositories = async () => [
     {

@@ -18,6 +18,13 @@ export default class extends Component<Props & FormComponentProps> {
     const initData: Partial<DevonThinkFormConfig> = info || {};
     return (
       <Fragment>
+        <Form.Item label="Display name">
+          {getFieldDecorator('label', {
+            initialValue: initData.label || '',
+          })(
+            <Input placeholder="e.g. DEVONthink MD / DEVONthink HTML (blank = auto)" />
+          )}
+        </Form.Item>
         <Form.Item label="Format">
           {getFieldDecorator('format', {
             initialValue: initData.format || 'markdown',

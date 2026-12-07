@@ -60,4 +60,23 @@ describe('DevonThinkService', () => {
     expect(openedUrl).toContain('noselector=1');
     expect(openedUrl).not.toContain('x-devonthink-item');
   });
+
+  test('account names are format-specific and can be overridden by label', async () => {
+    expect((await new DevonThinkService(config).getUserInfo()).name).toBe('DEVONthink (Markdown)');
+    expect((await new DevonThinkService({ ...config, format: 'html' }).getUserInfo()).name).toBe(
+      'DEVONthink (HTML)'
+    );
+    expect(
+      (await new DevonThinkService({ ...config, label: '  My HTML clips  ' }).getUserInfo()).name
+    ).toBe('My HTML clips');
+  });
+
+  test('custom labels distinguish accounts and blank labels keep legacy ids', () => {
+    const work = new DevonThinkService({ ...config, label: 'Work' });
+    const personal = new DevonThinkService({ ...config, label: 'Personal' });
+    expect(work.getId()).not.toBe(personal.getId());
+    expect(new DevonThinkService({ ...config, label: '' }).getId()).toBe(
+      new DevonThinkService(config).getId()
+    );
+  });
 });

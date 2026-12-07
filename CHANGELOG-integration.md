@@ -9,8 +9,13 @@
 - `eb074fe` vendor SingleFile Core（manifest 声明 web_accessible_resources + getSingleFileData IPC）
 - `3ff773b` 两个 ToolExtension（Save as HTML / Save selection as HTML）+ ToolContext.captureHtml + DT HTML 模式改用 SingleFile 快照
 
+## 账号显示名（2026-12-07）
+- DEVONthink 服务表单新增 `Display name`：可为 MD / HTML 两个账号分别命名（如 `DEVONthink MD` / `DEVONthink HTML`），账号列表与剪藏工具下拉均显示该名字
+- 留空时默认名字按格式区分：`DEVONthink (Markdown)` / `DEVONthink (HTML)`，避免两个账号都叫 `DEVONthink`
+- 自定义 label 参与账号 id 计算，因此相同 destination/格式但不同 label 可共存；空 label 不参与 id，旧账号 id 保持稳定
+
 ## 验证
-- 全量测试 41 passed / 4 skipped；生产代码类型检查零错误；webpack 构建成功（新扩展与 SingleFile 资源进 bundle）
+- 全量测试 43 passed / 4 skipped（新增 2 条 display name / id 用例）；webpack 构建成功（新扩展与 SingleFile 资源进 bundle）
 
 ## 待真机验证
 - Edge 加载 dist/chrome → 加 DEVONthink 账号 → MD/HTML 剪藏

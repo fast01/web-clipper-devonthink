@@ -12,4 +12,9 @@ export interface DevonThinkFormConfig {
    * Output format. HTML creates a real .html document; Markdown creates .md.
    */
   format: 'markdown' | 'html';
+  /**
+   * Optional friendly name shown in the account list and clipper toolbar.
+   * Useful when keeping one account per format (e.g. "DEVONthink MD").
+   */
+  label?: string;
 }
