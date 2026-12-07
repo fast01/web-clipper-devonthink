@@ -13,6 +13,11 @@
 
 You can use Web Clipper to save anything on the web to anywhere.
 
+> **This fork** adds a DEVONthink target (Markdown and HTML clips) and
+> SingleFile-powered full-page / selection HTML capture. It incorporates
+> [SingleFile Core](https://github.com/gildas-lormeau/single-file-core) (AGPL-3.0),
+> so the combined work is licensed **AGPL-3.0-or-later** — see [LICENSE](LICENSE).
+
 <img src="https://clipper.website/static/image/screenshot.png">
 
 ### Support Site

@@ -13,7 +13,7 @@
     "format": "web-clipper format"
   },
   "author": "DiamondYuan",
-  "license": "GPL-2.0-or-later",
+  "license": "AGPL-3.0-or-later",
   "dependencies": {
     "@ant-design/compatible": "^1.0.8",
     "@ant-design/icons": "^4.2.2",
