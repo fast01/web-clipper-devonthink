@@ -6,8 +6,18 @@
 -- already compiled to ~/Library/Scripts/Folder Action Scripts/.
 
 set downloadsFolder to (path to downloads folder)
+set downloadsHFS to downloadsFolder as text
 set downloadsPath to POSIX path of downloadsFolder
-set actionName to name of downloadsFolder
+-- Normalize the trailing slash so path comparisons work.
+if downloadsPath ends with "/" then set downloadsPath to text 1 thru -2 of downloadsPath
+
+-- (path to ...) returns an alias, which has no `name` property.
+-- Derive the folder name from its POSIX path instead.
+set AppleScript's text item delimiters to "/"
+set pathParts to text items of downloadsPath
+set actionName to item -2 of pathParts
+set AppleScript's text item delimiters to ""
+
 set scriptName to "DEVONthink - Import Web Clipper.scpt"
 set scriptPath to (POSIX path of (path to library folder from user domain)) & "Scripts/Folder Action Scripts/" & scriptName
 
@@ -16,11 +26,12 @@ tell application "System Events"
 	set folder actions enabled to true
 	
 	-- Folder actions are addressed by NAME, never by path. Find the action
-	-- bound to ~/Downloads by comparing its path instead of using the path
-	-- as an identifier (that caused error -1728).
+	-- already bound to Downloads by comparing paths (POSIX with/without the
+	-- trailing slash, or HFS) instead of using the path as an identifier.
 	set targetAction to missing value
 	repeat with a in (every folder action)
-		if (path of a) is downloadsPath then
+		set p to path of a
+		if p is downloadsPath or p is (downloadsPath & "/") or p is downloadsHFS then
 			set targetAction to contents of a
 			exit repeat
 		end if
