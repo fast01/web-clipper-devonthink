@@ -3,6 +3,8 @@ export interface CreateDocumentRequest {
   content: string;
   url?: string;
   repositoryId: string;
+  /** Current clip mode route, e.g. /plugins/fullPage or /plugins/select. */
+  clipMode?: string;
 }
 
 export interface CompleteStatus {

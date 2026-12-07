@@ -1,4 +1,5 @@
 import md5 from '@web-clipper/shared/lib/md5';
+import showdown from 'showdown';
 import Container from 'typedi';
 import { IContentScriptService } from '@/service/common/contentScript';
 import { CompleteStatus, CreateDocumentRequest, DocumentService } from '../../index';
@@ -17,6 +18,21 @@ function urlParam(name: string, value: string): string {
 // full item link, so strip the scheme.
 function normalizeDestination(destination: string): string {
   return (destination || '').trim().replace(/^x-devonthink-item:\/\//, '');
+}
+
+// Selection/readability modes produce Markdown in the clipper editor. Using a
+// full-page SingleFile snapshot there would ignore what the user actually
+// selected, so convert that Markdown back to a clean HTML document instead.
+function markdownToHtml(markdown: string): string {
+  const converter = new showdown.Converter();
+  const body = converter.makeHtml(markdown || '');
+  return (
+    '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<style>html,body{background-color:#ffffff!important;color:#1a1a1a!important;margin:0;padding:16px}</style>' +
+    '</head><body>' +
+    body +
+    '</body></html>'
+  );
 }
 
 export default class DevonThinkService implements DocumentService {
@@ -57,8 +73,12 @@ export default class DevonThinkService implements DocumentService {
       // HTML mode: DEVONthink 4.4.2 silently ignores createHTML when `location`
       // is absent. With both source and location, source content is preserved
       // and location only supplies URL metadata (it does NOT re-download).
-      // Phase 2: SingleFile self-contained snapshot (CSS/images inlined).
-      const html = await Container.get(IContentScriptService).getSingleFileData();
+      // Full-page mode keeps the SingleFile self-contained snapshot.
+      // Selection/readability modes must use the clipped Markdown instead.
+      const isFullPage = !info.clipMode || info.clipMode.includes('fullPage');
+      const html = isFullPage
+        ? await Container.get(IContentScriptService).getSingleFileData()
+        : markdownToHtml(info.content || '');
       parts.push(urlParam('source', html));
       if (info.url) parts.push(urlParam('location', info.url));
     } else {

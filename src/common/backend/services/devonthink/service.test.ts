@@ -50,6 +50,27 @@ describe('DevonThinkService', () => {
     expect(openedUrl).toContain('location=https%3A%2F%2Fexample.com%2Fpage');
   });
 
+  test('html mode uses clipped content for selection/readability modes', async () => {
+    let snapshotCalled = false;
+    Container.set(IContentScriptService, {
+      getSingleFileData: async () => {
+        snapshotCalled = true;
+        return '<html>full page snapshot</html>';
+      },
+    } as unknown as IContentScriptService);
+    const service = new DevonThinkService({ ...config, format: 'html' });
+    await service.createDocument({
+      ...request,
+      clipMode: '/plugins/select',
+      content: '# Selected heading',
+    });
+    expect(snapshotCalled).toBe(false);
+    expect(openedUrl).toContain('x-devonthink://createHTML?');
+    const source = decodeURIComponent(openedUrl.match(/source=([^&]*)/)![1]);
+    expect(source).toContain('Selected heading');
+    expect(source).not.toContain('full page snapshot');
+  });
+
   test('destination accepts a bare UUID and strips item link scheme', async () => {
     const service = new DevonThinkService({
       ...config,

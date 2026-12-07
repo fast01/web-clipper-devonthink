@@ -9,6 +9,11 @@
 - `eb074fe` vendor SingleFile Core（manifest 声明 web_accessible_resources + getSingleFileData IPC）
 - `3ff773b` 两个 ToolExtension（Save as HTML / Save selection as HTML）+ ToolContext.captureHtml + DT HTML 模式改用 SingleFile 快照
 
+## 15:50 补充：DEVONthink HTML 尊重剪藏模式
+- `CreateDocumentRequest` 新增 `clipMode`，由 clipper model 传入当前模式路由。
+- DEVONthink HTML 模式：`/plugins/fullPage` 仍使用 SingleFile 整页自包含快照；`智能提取 / 手动选取 / 编辑器` 改为把剪藏结果 Markdown 转 HTML（`showdown`）并包白底样式后写入 DT，不再误存整页内容。
+- 新增用例验证选区模式不会调用 SingleFile 快照。
+
 ## 真机反馈修复（2026-12-07 14:35）
 - HTML 保存按钮：点击即显示「已触发保存，正在生成自包含 HTML…」loading 提示，完成/失败给出明确结果；执行中禁用所有工具按钮，避免重复点击下载多份。
 - 工具扩展的 `afterRun` 不再返回 HTML 内容写回剪藏编辑器：原来会把 SingleFile 源码塞进左侧预览框，并让后续切换「整个页面 / 手动选取 / 智能提取」一直显示陈旧 HTML。现在保留原有剪藏数据。

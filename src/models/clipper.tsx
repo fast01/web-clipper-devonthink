@@ -247,6 +247,7 @@ const model = new DvaModelBuilder(defaultState, 'clipper')
       repositoryId,
       content: data as string,
       url,
+      clipMode: pathname,
       ...clipperHeaderForm,
     };
     if (!createDocumentRequest) {
