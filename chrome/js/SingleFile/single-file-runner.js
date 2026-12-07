@@ -104,8 +104,12 @@
     }
 
     var config = payload.config || {};
-    var paths = config.selected ? getSelectionPaths() : null;
-    if (config.selected && !paths) {
+    // Manual selection marks the real element with SingleFile's own
+    // data-single-file-selected-content attribute and uses its built-in
+    // selected mode. The toolbar selection tool falls back to CSS paths.
+    var builtInSelected = !!config.builtInSelected;
+    var paths = config.selected && !builtInSelected ? getSelectionPaths() : null;
+    if (config.selected && !builtInSelected && !paths) {
       send('', 'No selection');
       return;
     }
@@ -113,7 +117,8 @@
     for (var key in config) {
       snapshotConfig[key] = config[key];
     }
-    snapshotConfig.selected = false;
+    delete snapshotConfig.builtInSelected;
+    snapshotConfig.selected = builtInSelected;
 
     window.singlefile
       .getPageData(snapshotConfig, {

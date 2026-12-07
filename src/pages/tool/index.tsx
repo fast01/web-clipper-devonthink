@@ -108,6 +108,19 @@ const Page = React.memo<PageProps>(
       }
     }, [accounts.length, dispatch, pathname]);
 
+    // The tool iframe has its own document, so page-level ESC listeners never
+    // see it here. Forward ESC to the content script to abort an in-flight
+    // SingleFile capture (safe to call when nothing is running).
+    useEffect(() => {
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' || event.keyCode === 27) {
+          Container.get(IContentScriptService).cancelSingleFileCapture();
+        }
+      };
+      window.addEventListener('keydown', onKeyDown, true);
+      return () => window.removeEventListener('keydown', onKeyDown, true);
+    }, []);
+
     const onRepositorySelect = useCallback(
       (repositoryId: string) => {
         dispatch(selectRepository({ repositoryId }));

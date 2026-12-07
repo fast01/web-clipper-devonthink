@@ -26,6 +26,8 @@ export interface ContentScriptContext {
   Highlighter: Type<IHighlighter>;
   AreaSelector: Type<IAreaSelector>;
   toggleClipper: () => void;
+  /** Remember the exact element chosen by manual selection for SingleFile capture. */
+  setSingleFileSelection: (element: Element | null) => void;
   toggleLoading: () => void;
   Readability: any;
   document: Document;

@@ -22,6 +22,8 @@ export class ContentScriptChannel implements IServerChannel {
         return this.service.getPageHtml();
       case 'getSingleFileData':
         return this.service.getSingleFileData(arg[0]);
+      case 'cancelSingleFileCapture':
+        return this.service.cancelSingleFileCapture();
       case 'toggle': {
         return this.service.toggle(arg[0]);
       }
@@ -66,7 +68,14 @@ export class ContentScriptChannelClient implements IContentScriptService {
   getPageHtml = async (): Promise<string> => {
     return this.channel.call('getPageHtml');
   };
-  getSingleFileData = async (options?: { selected?: boolean }): Promise<string> => {
+  getSingleFileData = async (options?: {
+    selected?: boolean;
+    builtInSelected?: boolean;
+  }): Promise<string> => {
     return this.channel.call('getSingleFileData', [options]);
+  };
+
+  cancelSingleFileCapture = async (): Promise<void> => {
+    return this.channel.call('cancelSingleFileCapture');
   };
 }

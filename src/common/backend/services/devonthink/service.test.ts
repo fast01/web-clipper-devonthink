@@ -50,7 +50,26 @@ describe('DevonThinkService', () => {
     expect(openedUrl).toContain('location=https%3A%2F%2Fexample.com%2Fpage');
   });
 
-  test('html mode uses clipped content for selection/readability modes', async () => {
+  test('html mode uses SingleFile built-in selection for manual selection', async () => {
+    let options: any;
+    Container.set(IContentScriptService, {
+      getSingleFileData: async (o?: any) => {
+        options = o;
+        return '<html><h1>selected snapshot</h1></html>';
+      },
+    } as unknown as IContentScriptService);
+    const service = new DevonThinkService({ ...config, format: 'html' });
+    await service.createDocument({
+      ...request,
+      clipMode: '/plugins/select',
+      content: '# Selected heading',
+    });
+    expect(options).toEqual({ selected: true, builtInSelected: true });
+    const source = decodeURIComponent(openedUrl.match(/source=([^&]*)/)![1]);
+    expect(source).toContain('selected snapshot');
+  });
+
+  test('html mode still converts readability markdown without a snapshot', async () => {
     let snapshotCalled = false;
     Container.set(IContentScriptService, {
       getSingleFileData: async () => {
@@ -61,14 +80,38 @@ describe('DevonThinkService', () => {
     const service = new DevonThinkService({ ...config, format: 'html' });
     await service.createDocument({
       ...request,
-      clipMode: '/plugins/select',
+      clipMode: '/plugins/readability',
       content: '# Selected heading',
     });
     expect(snapshotCalled).toBe(false);
-    expect(openedUrl).toContain('x-devonthink://createHTML?');
     const source = decodeURIComponent(openedUrl.match(/source=([^&]*)/)![1]);
     expect(source).toContain('Selected heading');
     expect(source).not.toContain('full page snapshot');
+  });
+
+  test('ESC during capture cancels the clip without opening a URL', async () => {
+    Container.set(IContentScriptService, {
+      getSingleFileData: async () => {
+        throw new Error('Cancel');
+      },
+    } as unknown as IContentScriptService);
+    const service = new DevonThinkService({ ...config, format: 'html' });
+    const result = await service.createDocument({
+      ...request,
+      clipMode: '/plugins/select',
+    });
+    expect(result).toEqual({ cancelled: true });
+    expect(openedUrl).toBe('');
+  });
+
+  test('oversized HTML falls back to a downloaded file', async () => {
+    Container.set(IContentScriptService, {
+      getSingleFileData: async () => `<h1>${'x'.repeat(1_800_000)}</h1>`,
+    } as unknown as IContentScriptService);
+    const service = new DevonThinkService({ ...config, format: 'html' });
+    const result = await service.createDocument(request);
+    expect(result).toEqual({ downloadedInstead: true });
+    expect(openedUrl).toBe('');
   });
 
   test('destination accepts a bare UUID and strips item link scheme', async () => {

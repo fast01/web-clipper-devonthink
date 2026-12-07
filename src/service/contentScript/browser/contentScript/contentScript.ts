@@ -18,6 +18,13 @@ turndownService.use(plugins);
 class ContentScriptService implements IContentScriptService {
   constructor(@Inject(IExtensionContainer) private extensionContainer: IExtensionContainer) {}
 
+  // Element chosen by the manual-selection clip mode. Kept here so a later
+  // DEVONthink capture can mark the exact same element for SingleFile.
+  private selectedElement?: Element;
+  // Set while a capture is pending so ESC can abort it from either the page
+  // or the tool iframe.
+  private cancelCapture?: () => void;
+
   async remove() {
     $(`.${styles.toolFrame}`).remove();
   }
@@ -66,8 +73,12 @@ class ContentScriptService implements IContentScriptService {
     return document.documentElement.outerHTML;
   }
 
-  async getSingleFileData(options?: { selected?: boolean }): Promise<string> {
+  async getSingleFileData(options?: {
+    selected?: boolean;
+    builtInSelected?: boolean;
+  }): Promise<string> {
     const EVENT = 'web-clipper-singlefile-result';
+    const SELECTED_ATTRIBUTE = 'data-single-file-selected-content';
     // SingleFile Core must run in the page's main world: it needs access to
     // page globals (deferred images, adopted stylesheets) that the isolated
     // content-script world cannot see. Inject the UMD bundle as a <script>,
@@ -83,14 +94,22 @@ class ContentScriptService implements IContentScriptService {
       });
     }
 
+    // Manual selection keeps the exact element returned by Highlighter.
+    // Marking it lets SingleFile's own `selected` mode keep that subtree and
+    // inline its resources; the toolbar selection tool still uses CSS paths.
+    const marker = options?.builtInSelected ? this.selectedElement : undefined;
     const config = {
       selected: !!(options && options.selected),
+      builtInSelected: !!marker,
       removeHiddenElements: true,
       removeUnusedStyles: true,
       removeUnusedFonts: true,
       loadDeferredImages: true,
       maxResourceSizeEnabled: false,
     };
+    if (marker) {
+      marker.setAttribute(SELECTED_ATTRIBUTE, '');
+    }
     const requestId = Math.random().toString(36).slice(2);
     // Data is carried by a non-executable script element and the runner is an
     // external extension script. Injecting an inline <script> is blocked by
@@ -109,35 +128,59 @@ class ContentScriptService implements IContentScriptService {
     runner.src = chrome.runtime.getURL(getResourcePath('SingleFile/single-file-runner.js'));
 
     let onResult: (event: Event) => void;
+    let onKeyDown: (event: KeyboardEvent) => void;
     const cleanup = () => {
       document.removeEventListener(EVENT, onResult);
+      document.removeEventListener('keydown', onKeyDown, true);
       runner.remove();
       requestElement.remove();
+      if (marker) marker.removeAttribute(SELECTED_ATTRIBUTE);
+      this.selectedElement = undefined;
+      this.cancelCapture = undefined;
     };
 
     return new Promise<string>((resolve, reject) => {
-      const timeout = window.setTimeout(() => {
+      let settled = false;
+      let timeout: number;
+      const finish = (fn: () => void) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
         cleanup();
-        reject(new Error('SingleFile capture timed out (60s)'));
+        fn();
+      };
+      timeout = window.setTimeout(() => {
+        finish(() => reject(new Error('SingleFile capture timed out (60s)')));
       }, 60000);
       onResult = (event: Event) => {
         const detail = (event as CustomEvent).detail;
         if (!detail || detail.id !== requestId) return;
-        window.clearTimeout(timeout);
-        cleanup();
-        if (detail.error) reject(new Error(detail.error));
-        else resolve(detail.content);
+        finish(() => {
+          if (detail.error) reject(new Error(detail.error));
+          else resolve(detail.content);
+        });
       };
+      onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape' || event.keyCode === 27) {
+          event.preventDefault();
+          this.cancelCapture?.();
+        }
+      };
+      // The tool iframe has its own document; it forwards ESC over IPC.
+      this.cancelCapture = () => finish(() => reject(new Error('Cancel')));
       document.addEventListener(EVENT, onResult);
+      document.addEventListener('keydown', onKeyDown, true);
       runner.onerror = () => {
-        window.clearTimeout(timeout);
-        cleanup();
-        reject(new Error('Failed to load SingleFile runner'));
+        finish(() => reject(new Error('Failed to load SingleFile runner')));
       };
       const parent = document.head || document.documentElement;
       parent.appendChild(requestElement);
       parent.appendChild(runner);
     });
+  }
+
+  async cancelSingleFileCapture(): Promise<void> {
+    this.cancelCapture?.();
   }
   async toggleLoading() {
     const loadIngStyle = styles['web-clipper-loading-box'];
@@ -175,6 +218,9 @@ class ContentScriptService implements IContentScriptService {
       turndown: turndownService,
       Highlighter: Highlighter,
       toggleClipper,
+      setSingleFileSelection: (element: Element | null) => {
+        this.selectedElement = element || undefined;
+      },
       Readability,
       document,
       AreaSelector,

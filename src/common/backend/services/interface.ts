@@ -9,6 +9,10 @@ export interface CreateDocumentRequest {
 
 export interface CompleteStatus {
   href?: string;
+  /** The user pressed ESC while a SingleFile capture was in progress. */
+  cancelled?: boolean;
+  /** HTML was too large for the URL command and was downloaded instead. */
+  downloadedInstead?: boolean;
 }
 
 export interface UserInfo {

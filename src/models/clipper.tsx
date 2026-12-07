@@ -23,7 +23,7 @@ import backend, {
   getServicePermission,
 } from 'common/backend';
 import { unpackAccountPreference } from '@/services/account/common';
-import { notification, Button } from 'antd';
+import { notification, Button, message } from 'antd';
 import { routerRedux } from 'dva';
 import { asyncUpdateAccount } from '@/actions/account';
 import { channel } from 'redux-saga';
@@ -257,6 +257,14 @@ const model = new DvaModelBuilder(defaultState, 'clipper')
       backend.getDocumentService()!.createDocument,
       createDocumentRequest
     );
+    if (response?.cancelled) {
+      message.info('已取消保存');
+      return;
+    }
+    if (response?.downloadedInstead) {
+      message.info('内容过大，已下载文件，请拖入 DEVONthink 全局收件箱');
+      return;
+    }
     yield put(
       asyncCreateDocument.done({
         params: { pathname },

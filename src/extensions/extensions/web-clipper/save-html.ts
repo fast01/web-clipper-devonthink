@@ -18,14 +18,18 @@ export default new ToolExtension(
     run: ({ document }) => document.title,
     afterRun: async ({ captureHtml, createAndDownloadFile, result, data, message }) => {
       // SingleFile capture can take tens of seconds. Give immediate feedback
-      // so users do not click repeatedly and trigger multiple downloads.
-      const closeLoading = message.loading('已触发保存，正在生成自包含 HTML…', 0);
+      // so users do not click repeatedly and know ESC can abort it.
+      const closeLoading = message.loading('已触发保存，正在生成自包含 HTML…（按 ESC 取消）', 0);
       try {
         const html = await captureHtml();
         createAndDownloadFile(`${result || 'page'}.html`, html);
         message.success('自包含 HTML 已生成，浏览器将开始下载');
       } catch (error) {
-        message.error(`保存 HTML 失败：${(error as Error).message}`);
+        if ((error as Error).message === 'Cancel') {
+          message.info('已取消保存');
+        } else {
+          message.error(`保存 HTML 失败：${(error as Error).message}`);
+        }
       } finally {
         closeLoading();
       }

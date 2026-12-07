@@ -18,6 +18,11 @@
 - 交互选择器按 ESC 抛出的 `Error('Cancel')` 视为正常取消：不弹全局错误条（原来会把 `Error: Cancel` 和调用栈一起显示），也不覆盖已有剪藏内容；其他错误照旧上报。
 - `pages/tool/index.tsx` 的 `React.memo` 比较器补上 `toolRunning`：此前漏掉该字段，dva loading 变化不会触发工具面板重渲染，按钮实际一直可点，第二次点击会启动第二个独立保存流程并下载多份。现在执行期间按钮确实禁用。
 
+## 16:18 补充：SingleFile 内置选区 / ESC 中止保存 / 超大文件回退
+- 手动选取：`Highlighter.start()` 返回的真实元素会暂存到 content script；DEVONthink HTML 模式给它打上 `data-single-file-selected-content` 并启用 SingleFile 原生 `selected`，保留样式和内联资源。智能提取仍走原来的 Markdown→HTML。
+- ESC 中止：进行中的 `getSingleFileData` 可被页面或工具 iframe 的 ESC 取消；取消时不下载、不弹成功提示、不创建 DT 文档、不跳 `/complete`，提示“已取消保存”。loading 文案补上“（按 ESC 取消）”。
+- 超大内容：URL 超过约 1.8 MB 时改为下载 HTML/Markdown 文件并提示拖入 DT 全局收件箱。**官方 URL 命令没有导入本地文件的命令**（已核对 DEVONthink 3.8.2 URL Commands 文档），所以无法从扩展自动导入全局收件箱。
+
 ## 真机反馈修复（2026-12-07 14:35）
 - HTML 保存按钮：点击即显示「已触发保存，正在生成自包含 HTML…」loading 提示，完成/失败给出明确结果；执行中禁用所有工具按钮，避免重复点击下载多份。
 - 工具扩展的 `afterRun` 不再返回 HTML 内容写回剪藏编辑器：原来会把 SingleFile 源码塞进左侧预览框，并让后续切换「整个页面 / 手动选取 / 智能提取」一直显示陈旧 HTML。现在保留原有剪藏数据。

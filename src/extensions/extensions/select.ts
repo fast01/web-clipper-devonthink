@@ -17,18 +17,25 @@ export default new TextExtension(
 	},
   {
     run: async context => {
-      const { turndown, Highlighter, toggleClipper, $ } = context;
+      const { turndown, Highlighter, toggleClipper, setSingleFileSelection, $ } = context;
       toggleClipper();
       try {
         const data = await new Highlighter().start();
+        const element = data as Element;
+        // Keep the real element so DEVONthink HTML clips can ask SingleFile
+        // for the same subtree with all resources inlined.
+        setSingleFileSelection(element);
         let container = document.createElement('div');
         container.appendChild(
-          $(data)
+          $(element)
             .clone()
-            .get(0)
+            .get(0)!
         );
         return turndown.turndown(container);
       } catch (error) {
+        if ((error as Error).message === 'Cancel') {
+          setSingleFileSelection(null);
+        }
         throw error;
       } finally {
         toggleClipper();
