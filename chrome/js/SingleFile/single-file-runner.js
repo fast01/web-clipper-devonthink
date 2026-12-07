@@ -115,6 +115,25 @@
           walker.nextNode();
         }
       }
+      // Mirror SingleFile's end-container handling: when the range ends
+      // inside an element, mark the child nodes covered by the range too.
+      if (
+        found &&
+        walker.currentNode === range.endContainer &&
+        walker.currentNode.querySelectorAll
+      ) {
+        var startOffset =
+          range.startContainer === range.endContainer ? range.startOffset : 0;
+        for (var offset = startOffset; offset < range.endOffset; offset++) {
+          var child = range.endContainer.childNodes[offset];
+          if (child) {
+            markNode(child);
+            if (child.querySelectorAll) {
+              Array.prototype.forEach.call(child.querySelectorAll('*'), markNode);
+            }
+          }
+        }
+      }
     }
     return found;
   }
@@ -145,7 +164,14 @@
     var selected = !!config.selected;
     var ok = false;
     if (selected) {
-      ok = config.builtInSelected ? markBuiltIn() : markSelection();
+      if (config.builtInSelected) {
+        ok = markBuiltIn();
+      }
+      // Fall back to the live DOM selection if the stored element has been
+      // removed or was never set (e.g. plain text selection in the toolbar).
+      if (!ok) {
+        ok = markSelection();
+      }
       if (!ok) {
         unmarkAll();
         send('', 'No selection');

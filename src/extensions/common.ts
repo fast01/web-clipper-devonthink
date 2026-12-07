@@ -71,7 +71,7 @@ export interface ToolContext<T, Out> {
   copyToClipboard: (text: string, options?: CopyToClipboardOptions) => void;
   createAndDownloadFile: (fileName: string, content: string | Blob) => void;
   /** Capture the current page as a self-contained HTML string via SingleFile. */
-  captureHtml: (options?: { selected?: boolean }) => Promise<string>;
+  captureHtml: (options?: { selected?: boolean; builtInSelected?: boolean }) => Promise<string>;
   pangu: (content: string) => Promise<string>;
   antd: typeof antd;
   React: typeof React;

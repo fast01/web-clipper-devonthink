@@ -135,18 +135,20 @@ class ContentScriptService implements IContentScriptService {
       runner.remove();
       requestElement.remove();
       if (marker) marker.removeAttribute(SELECTED_ATTRIBUTE);
-      this.selectedElement = undefined;
+      // Do not discard the manual-selection element here: a failed capture
+      // (e.g. "No selection") must not make later retries impossible.
       this.cancelCapture = undefined;
     };
 
     return new Promise<string>((resolve, reject) => {
       let settled = false;
       let timeout: number;
-      const finish = (fn: () => void) => {
+      const finish = (fn: () => void, consumeMarker = false) => {
         if (settled) return;
         settled = true;
         window.clearTimeout(timeout);
         cleanup();
+        if (consumeMarker && marker) this.selectedElement = undefined;
         fn();
       };
       timeout = window.setTimeout(() => {
@@ -155,10 +157,13 @@ class ContentScriptService implements IContentScriptService {
       onResult = (event: Event) => {
         const detail = (event as CustomEvent).detail;
         if (!detail || detail.id !== requestId) return;
-        finish(() => {
-          if (detail.error) reject(new Error(detail.error));
-          else resolve(detail.content);
-        });
+        finish(
+          () => {
+            if (detail.error) reject(new Error(detail.error));
+            else resolve(detail.content);
+          },
+          !detail.error
+        );
       };
       onKeyDown = (event: KeyboardEvent) => {
         if (event.key === 'Escape' || event.keyCode === 27) {

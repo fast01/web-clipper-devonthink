@@ -65,3 +65,10 @@
 ## 待真机验证
 - Edge 加载 dist/chrome → 加 DEVONthink 账号 → MD/HTML 剪藏
 - Save as HTML / Save selection as HTML 两个扩展
+
+## 选区 HTML「No selection」修复（2026-12-07 18:00）
+- 对照官方 SingleFile 1.2.4 源码（`single-file-source/src/ui/content/content-ui.js`）确认 `markSelectedContent()` / `markSelectedParents()` 的逐节点标记逻辑；vendored core 使用 `data-single-file-selected-content`，元素级标记可用（无文本级索引支持）。
+- **根因**：`[S] 保存选区为 HTML` 只传了 `selected: true`，没传 `builtInSelected: true`，content script 就不会使用「手动选取」暂存的 Highlighter 元素；runner 退化到 `window.getSelection()`，而弹窗获得焦点后页面选区为空，于是报 `No selection`。每次失败后 `cleanup()` 又把暂存元素清掉，导致关掉弹窗重开也一样失败。
+- `captureHtml` / `ToolContext` 类型扩展 `builtInSelected`；按钮改为 `captureHtml({ selected: true, builtInSelected: true })`；`No selection` 映射为友好提示（引导先用鼠标选内容或切「手动选取」），不再显示英文错误。
+- `getSingleFileData()` 只在**捕获成功**时消费暂存元素；超时/失败/ESC 取消均保留，便于重试。runner 在暂存元素失效时回退到实时 DOM 选区，并补齐官方对 `endContainer` 子节点的标记。
+- 测试 47 passed / 4 skipped；webpack 构建成功，产物已同步到 `web-clipper-ex`。
