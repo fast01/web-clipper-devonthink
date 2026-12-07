@@ -100,6 +100,10 @@ class ContentScriptService implements IContentScriptService {
         }));
       };
       try {
+        if (!(window as any).singlefile || typeof (window as any).singlefile.getPageData !== 'function') {
+          send('', 'SingleFile Core not loaded (window.singlefile undefined)');
+          return;
+        }
         if (cfg.selected) {
           const selection = (window as any).getSelection();
           if (!selection || selection.rangeCount === 0) {
@@ -122,9 +126,15 @@ class ContentScriptService implements IContentScriptService {
     }.toString()})(${JSON.stringify(requestId)}, ${JSON.stringify(config)}, ${JSON.stringify(EVENT)});`;
 
     return new Promise<string>((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        document.removeEventListener(EVENT, onResult);
+        runner.remove();
+        reject(new Error('SingleFile capture timed out (60s)'));
+      }, 60000);
       const onResult = (event: Event) => {
         const detail = (event as CustomEvent).detail;
         if (!detail || detail.id !== requestId) return;
+        window.clearTimeout(timeout);
         document.removeEventListener(EVENT, onResult);
         runner.remove();
         if (detail.error) reject(new Error(detail.error));

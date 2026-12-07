@@ -4,14 +4,14 @@ import { ToolExtension } from '@/extensions/common';
 // selects text on the page first, then runs this extension.
 export default new ToolExtension(
   {
-    name: 'Save selection as HTML',
-    icon: 'select',
+    name: '[S] Save selection as HTML',
+    icon: 'file',
     version: '0.0.1',
     description: 'Save the selected page area as a self-contained HTML file.',
     apiVersion: '1.43.1',
     i18nManifest: {
-      'en-US': { name: 'Save selection as HTML', description: 'Save the selected area as a self-contained HTML file.' },
-      'zh-CN': { name: '保存选区为 HTML', description: '将选中区域保存为自包含 HTML 文件' },
+      'en-US': { name: '[S] Save selection as HTML', description: 'Save the selected area as a self-contained HTML file.' },
+      'zh-CN': { name: '[S] 保存选区为 HTML', description: '将选中区域保存为自包含 HTML 文件' },
     },
   },
   {
