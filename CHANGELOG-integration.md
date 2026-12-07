@@ -72,3 +72,9 @@
 - `captureHtml` / `ToolContext` 类型扩展 `builtInSelected`；按钮改为 `captureHtml({ selected: true, builtInSelected: true })`；`No selection` 映射为友好提示（引导先用鼠标选内容或切「手动选取」），不再显示英文错误。
 - `getSingleFileData()` 只在**捕获成功**时消费暂存元素；超时/失败/ESC 取消均保留，便于重试。runner 在暂存元素失效时回退到实时 DOM 选区，并补齐官方对 `endContainer` 子节点的标记。
 - 测试 47 passed / 4 skipped；webpack 构建成功，产物已同步到 `web-clipper-ex`。
+
+## 选区 HTML 内容缺失 / 700KB 体积（2026-12-07 18:06）
+- 真机产物 `...-selection (8).html`（753 KB）分析：`<ul>` 被保留但所有 `<li>` 都是 `display:none!important`，`<strong>彩色显示</strong>` 等标签全部被删；`<head>` 里约 700 KB 是 SingleFile 把页面统计脚本内联成 `data:application/javascript;base64,...`。
+- 根因 1：Highlighter 点选的是**容器元素**（如 `<ul>`），`markBuiltIn()` 只标记该元素和父链，没有标记子孙元素；core 的 `removeUnselectedElements()` 只保留有标记的元素，所以容器空壳保留、内容被隐藏。修法：新增 `markDescendants()` / `markSelectedNode()`，对点选元素及其所有子孙标记；实时文本选区的起止/子节点也走同一逻辑。
+- 根因 2：SingleFile 默认会把外部脚本内联进快照。修法：`getSingleFileData` config 增加 `blockScripts: true`（core 的 `removeEmbedScripts` 会在资源处理前移除脚本，保留 `application/ld+json`），静态剪藏不需要页面 JS。
+- 测试 47 passed / 4 skipped；runner `node --check` 通过；webpack 构建成功，产物已同步 `web-clipper-ex`。

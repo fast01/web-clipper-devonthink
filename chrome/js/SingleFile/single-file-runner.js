@@ -48,6 +48,20 @@
     }
   }
 
+  // SingleFile's `selected` mode only keeps marked elements. When the user
+  // picked a whole element (Highlighter click), all its descendants must be
+  // marked as well — otherwise the container survives while its content is
+  // hidden and CSS for the whole page is retained.
+  function markDescendants(element) {
+    if (!element || !element.querySelectorAll) return;
+    Array.prototype.forEach.call(element.querySelectorAll('*'), markNode);
+  }
+
+  function markSelectedNode(node) {
+    markNode(node);
+    if (node.nodeType === 1) markDescendants(node);
+  }
+
   // SingleFile's core only keeps a marked element if the whole chain from
   // <body> down to it is marked. Mirror its markSelectedParents().
   function markParents(node) {
@@ -93,7 +107,7 @@
             range.startOffset !== range.endOffset
           ) {
             found = true;
-            markNode(walker.currentNode);
+            markSelectedNode(walker.currentNode);
           }
           if (
             range.startContainer === range.endContainer &&
@@ -103,7 +117,7 @@
               walker.currentNode.tagName === 'VIDEO')
           ) {
             found = true;
-            markNode(walker.currentNode);
+            markSelectedNode(walker.currentNode);
           }
         }
         if (found && walker.currentNode === range.startContainer) {
@@ -127,10 +141,7 @@
         for (var offset = startOffset; offset < range.endOffset; offset++) {
           var child = range.endContainer.childNodes[offset];
           if (child) {
-            markNode(child);
-            if (child.querySelectorAll) {
-              Array.prototype.forEach.call(child.querySelectorAll('*'), markNode);
-            }
+            markSelectedNode(child);
           }
         }
       }
@@ -149,6 +160,7 @@
       if (marked.indexOf(el) === -1) {
         marked.push(el);
       }
+      markDescendants(el);
       markParents(el);
     });
     return true;

@@ -104,6 +104,10 @@ class ContentScriptService implements IContentScriptService {
       removeHiddenElements: true,
       removeUnusedStyles: true,
       removeUnusedFonts: true,
+      // Static clips do not need page JavaScript. Without this, SingleFile
+      // inlines external scripts (e.g. a ~700 KB analytics bundle) as base64
+      // data URLs into the saved HTML.
+      blockScripts: true,
       loadDeferredImages: true,
       maxResourceSizeEnabled: false,
     };
