@@ -13,6 +13,11 @@ export interface IContentScriptService {
   getSelectionMarkdown(): Promise<string>;
   getPageUrl(): Promise<string>;
   getPageHtml(): Promise<string>;
+  /**
+   * Capture the page as a self-contained HTML string via SingleFile Core.
+   * `selected` captures only the current selection when true.
+   */
+  getSingleFileData(options?: { selected?: boolean }): Promise<string>;
 }
 
 export const IContentScriptService = new Token<IContentScriptService>('IContentScriptService');

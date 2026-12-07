@@ -20,6 +20,8 @@ export class ContentScriptChannel implements IServerChannel {
         return this.service.getPageUrl();
       case 'getPageHtml':
         return this.service.getPageHtml();
+      case 'getSingleFileData':
+        return this.service.getSingleFileData(arg[0]);
       case 'toggle': {
         return this.service.toggle(arg[0]);
       }
@@ -63,5 +65,8 @@ export class ContentScriptChannelClient implements IContentScriptService {
   };
   getPageHtml = async (): Promise<string> => {
     return this.channel.call('getPageHtml');
+  };
+  getSingleFileData = async (options?: { selected?: boolean }): Promise<string> => {
+    return this.channel.call('getSingleFileData', [options]);
   };
 }

@@ -65,6 +65,63 @@ class ContentScriptService implements IContentScriptService {
   async getPageHtml() {
     return document.documentElement.outerHTML;
   }
+
+  async getSingleFileData(options?: { selected?: boolean }): Promise<string> {
+    const EVENT = 'web-clipper-singlefile-result';
+    // SingleFile Core must run in the page's main world: it needs access to
+    // page globals (deferred images, adopted stylesheets) that the isolated
+    // content-script world cannot see. Inject the UMD bundle as a <script>,
+    // then a runner that posts the result back via a DOM CustomEvent.
+    if (!document.getElementById('web-clipper-singlefile-core')) {
+      const core = document.createElement('script');
+      core.id = 'web-clipper-singlefile-core';
+      core.src = chrome.runtime.getURL(getResourcePath('SingleFile/single-file.js'));
+      await new Promise<void>((resolve, reject) => {
+        core.onload = () => resolve();
+        core.onerror = () => reject(new Error('Failed to load SingleFile Core'));
+        (document.head || document.documentElement).appendChild(core);
+      });
+    }
+
+    const config = {
+      selected: !!(options && options.selected),
+      removeHiddenElements: true,
+      removeUnusedStyles: true,
+      removeUnusedFonts: true,
+      loadDeferredImages: true,
+      maxResourceSizeEnabled: false,
+    };
+    const requestId = Math.random().toString(36).slice(2);
+    const runner = document.createElement('script');
+    runner.textContent = `(${function (id: string, cfg: any, eventName: string) {
+      const send = (content: string, error?: string) => {
+        document.dispatchEvent(new CustomEvent(eventName, {
+          detail: { id, content, error },
+        }));
+      };
+      try {
+        (window as any).singlefile
+          .getPageData(cfg, { fetch: (...args: any[]) => fetch.apply(window, args as any) })
+          .then((data: any) => send(data.content))
+          .catch((e: any) => send('', String(e && e.message || e)));
+      } catch (e: any) {
+        send('', String(e && e.message || e));
+      }
+    }.toString()})(${JSON.stringify(requestId)}, ${JSON.stringify(config)}, ${JSON.stringify(EVENT)});`;
+
+    return new Promise<string>((resolve, reject) => {
+      const onResult = (event: Event) => {
+        const detail = (event as CustomEvent).detail;
+        if (!detail || detail.id !== requestId) return;
+        document.removeEventListener(EVENT, onResult);
+        runner.remove();
+        if (detail.error) reject(new Error(detail.error));
+        else resolve(detail.content);
+      };
+      document.addEventListener(EVENT, onResult);
+      (document.head || document.documentElement).appendChild(runner);
+    });
+  }
   async toggleLoading() {
     const loadIngStyle = styles['web-clipper-loading-box'];
     if ($(`.${loadIngStyle}`).length === 0) {

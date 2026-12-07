@@ -49,7 +49,13 @@ async function getChromeManifest() {
     },
     web_accessible_resources: [
       {
-        resources: ['tool.html', 'tool.js', 'vendor.js'],
+        resources: [
+          'tool.html',
+          'tool.js',
+          'vendor.js',
+          'SingleFile/single-file.js',
+          'SingleFile/single-file-hooks-frames.js',
+        ],
         matches: ['<all_urls>'],
       },
     ],
@@ -98,7 +104,13 @@ async function getFirefoxManifest() {
     },
     web_accessible_resources: [
       {
-        resources: ['chrome/tool.html', 'chrome/tool.js', 'chrome/vendor.js'],
+        resources: [
+          'chrome/tool.html',
+          'chrome/tool.js',
+          'chrome/vendor.js',
+          'chrome/SingleFile/single-file.js',
+          'chrome/SingleFile/single-file-hooks-frames.js',
+        ],
         matches: ['<all_urls>'],
       },
     ],
