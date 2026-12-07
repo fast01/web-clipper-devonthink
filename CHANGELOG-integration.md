@@ -78,3 +78,8 @@
 - 根因 1：Highlighter 点选的是**容器元素**（如 `<ul>`），`markBuiltIn()` 只标记该元素和父链，没有标记子孙元素；core 的 `removeUnselectedElements()` 只保留有标记的元素，所以容器空壳保留、内容被隐藏。修法：新增 `markDescendants()` / `markSelectedNode()`，对点选元素及其所有子孙标记；实时文本选区的起止/子节点也走同一逻辑。
 - 根因 2：SingleFile 默认会把外部脚本内联进快照。修法：`getSingleFileData` config 增加 `blockScripts: true`（core 的 `removeEmbedScripts` 会在资源处理前移除脚本，保留 `application/ld+json`），静态剪藏不需要页面 JS。
 - 测试 47 passed / 4 skipped；runner `node --check` 通过；webpack 构建成功，产物已同步 `web-clipper-ex`。
+
+## 重复点击当前模式可重新选取（2026-12-07 18:20）
+- 用户反馈：手动选取选错后，再次点击「手动选取」没有反应。根因是 `ClipExtension.tsx` 的 `handleClick` 显式忽略了 `pluginRouter === pathname` 的点击。
+- 改为始终转发点击；`pages/tool/index.tsx` 仍先清掉该模式缓存（`changeData(data: undefined)`），让 `TextEditor.componentDidUpdate → checkExtension` 重新执行扩展；只有模式真的变化时才 `push(router)`，避免无意义路由跳转。
+- 效果：重复点击当前模式会重新进入 Highlighter 选区；ESC 仍可取消。测试 47 passed / 4 skipped，webpack 构建成功，产物已同步 `web-clipper-ex`。

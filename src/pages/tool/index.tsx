@@ -223,10 +223,13 @@ const Page = React.memo<PageProps>(
           hasEditor={hasEditor}
           extensions={clipExtensions}
           onClick={router => {
-            // Switching clip modes must re-run that mode's extraction instead
-            // of showing a stale cached result from a previous visit.
+            // Clear this mode's cached result so TextEditor's componentDidUpdate
+            // re-runs the extension. This also works when the mode is already
+            // active and the user clicks it again to reselect an area.
             dispatch(changeData({ data: undefined, pathName: router }));
-            push(router);
+            if (router !== pathname) {
+              push(router);
+            }
           }}
           pathname={pathname}
         />

@@ -15,10 +15,10 @@ type PageProps = {
 };
 
 const ClipExtensions: React.FC<PageProps> = ({ extensions, pathname, onClick, hasEditor }) => {
+  // Always forward the click. Re-clicking the active mode must restart its
+  // extraction (e.g. re-enter Highlighter to pick a different area).
   const handleClick = (pluginRouter: string) => {
-    if (pluginRouter !== pathname) {
-      onClick(pluginRouter);
-    }
+    onClick(pluginRouter);
   };
   return (
     <Section
