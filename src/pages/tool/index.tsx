@@ -261,6 +261,7 @@ const Page = React.memo<PageProps>(
       currentRepository,
       history,
       loadingAccount,
+      toolRunning,
       locale,
       servicesMeta,
       accounts,
@@ -269,6 +270,7 @@ const Page = React.memo<PageProps>(
       return {
         hasEditor,
         loadingAccount,
+        toolRunning,
         currentRepository,
         repositories,
         currentAccount,

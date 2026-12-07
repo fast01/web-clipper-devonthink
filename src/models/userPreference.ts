@@ -197,8 +197,18 @@ builder
     }
 
     if (run) {
-      //@ts-ignore
-      result = yield call(contentScriptService.runScript, id, 'run');
+      try {
+        //@ts-ignore
+        result = yield call(contentScriptService.runScript, id, 'run');
+      } catch (error) {
+        // ESC in an interactive selector rejects with Error('Cancel').
+        // Treat it as a normal cancellation: keep the previous clip data
+        // and do not surface it through the global error bar.
+        if ((error as Error)?.message === 'Cancel') {
+          return;
+        }
+        throw error;
+      }
     }
     const state: GlobalStore = yield select(state => state);
     const data = state.clipper.clipperData[pathname];
