@@ -1,5 +1,12 @@
 # 整合进度（devonthink-integration 分支）
 
+## 17:43 补充：按 SingleFile 原生机制重写选区捕获
+- 问题：`[S] 保存选区为 HTML` 产出 766KB，其中 head 占 766594 字节、body 仅 21-113 字节，浏览器打开内容缺失。根因是之前的实现"抓整页快照（保留全部内联 CSS）+ 事后按 CSS 路径抠 body"，样式与结构不匹配。
+- 从 GitHub 克隆 `gildas-lormeau/SingleFile`（本机 `/tmp/single-file-source`，AGPL-3.0）对照 `src/ui/content/content-ui.js` 的 `markSelectedContent()`：原生做法是给选区内每个节点打 `data-single-file-selected-content`，`markSelectedParents()` 向上标记到 body，core 的 action 表把 `{option:"selected"} → removeUnselectedElements`，且 `removeUnusedStyles` 在其后执行——先删非选区 DOM 再精简 CSS，故文件小且样式对。
+- 重写 `chrome/js/SingleFile/single-file-runner.js`：移植 `markSelection()`（逐节点 + 父链标记）、`markBuiltIn()`（Highlighter 单元素向上补父链）、`unmarkAll()`；删除自建的 `getSelectionPaths()/extractSelection()` CSS 路径抽取。直接把 `selected:true` 交给 core 原生处理。
+- 证据：vendor core 的 action 表 `815890` 处确认 `{option:"selected",action:"removeUnselectedElements"}`，`816050` 处确认 `removeUnusedStyles` 在第二阶段，顺序正确。
+- 测试 47 passed / 4 skipped；webpack 成功；产物已同步 web-clipper-ex。**待用户 reload 后实测**：选区 HTML 体积应显著下降且内容/样式正确。仍未 push。
+
 ## 17:20 补充：Folder Action 挂载成功 + 实测通过
 - 挂载脚本两次修正：folder action 按 name 引用（非 path）、`(path to ...)` 返回 alias 无 name 属性。最终脚本遍历 `every folder action` 按 path 找 Downloads（POSIX 带/不带斜杠 + HFS 三种比对），从 POSIX path 拆出文件夹名，`make new folder action ... {name, path}`。用户已在脚本编辑器运行成功，弹窗确认挂载。
 - 解码 `~/Library/Preferences/com.apple.FolderActionsDispatcher.plist` 确认：`folderActionsEnabled=true`，Downloads 上挂 `DEVONthink - Import Web Clipper.scpt`，脚本 enabled=true。

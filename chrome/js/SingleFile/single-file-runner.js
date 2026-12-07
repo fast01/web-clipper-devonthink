@@ -1,10 +1,16 @@
 /*
  * Web Clipper - SingleFile capture runner.
  *
- * This file is injected as an external script (script[src]) instead of an
- * inline script so pages with a strict Content-Security-Policy do not block
- * it. The request payload lives in a non-executable <script type="application/json">
- * element that the content script inserts next to this runner.
+ * Injected as an external script (script[src]) so strict page CSP does not
+ * block it. The request payload lives in a non-executable
+ * <script type="application/json"> element inserted by the content script.
+ *
+ * Selection capture follows SingleFile's own implementation: mark the nodes
+ * inside the selection AND every ancestor up to <body>, then let the core's
+ * `selected` option remove unmarked elements and prune CSS afterwards. This
+ * keeps the output small and the styles correct. Previously we captured the
+ * full page (all inline CSS kept) and extracted the body subtree ourselves,
+ * which produced huge files with broken styles.
  */
 (function () {
   'use strict';
@@ -31,70 +37,102 @@
     );
   };
 
-  // Build a stable CSS path so the same element can be found in the
-  // SingleFile snapshot (which is a clone of the live document).
-  function elementPath(el) {
-    var parts = [];
-    while (el && el.nodeType === 1) {
-      var parent = el.parentElement;
-      var index = parent ? Array.prototype.indexOf.call(parent.children, el) : 0;
-      parts.unshift(el.tagName.toLowerCase() + ':nth-child(' + (index + 1) + ')');
-      el = parent;
+  var MARK = 'data-single-file-selected-content';
+  var marked = [];
+
+  function markNode(node) {
+    var element = node.nodeType === 1 ? node : node.parentElement;
+    if (element && !element.hasAttribute(MARK)) {
+      element.setAttribute(MARK, '');
+      marked.push(element);
     }
-    return parts.join(' > ');
   }
 
-  // SingleFile's `selected` mode expects a very specific marking chain in the
-  // cloned DOM and easily yields an empty document. Instead, capture the full
-  // snapshot (resources already inlined), then extract the selected subtree
-  // from that snapshot and keep the snapshot head with all inlined styles.
-  function getSelectionPaths() {
+  // SingleFile's core only keeps a marked element if the whole chain from
+  // <body> down to it is marked. Mirror its markSelectedParents().
+  function markParents(node) {
+    var parent = node.parentElement || (node.parentNode && node.parentNode.host);
+    if (parent) {
+      markNode(node);
+      markParents(parent);
+    }
+  }
+
+  function unmarkAll() {
+    marked.forEach(function (el) {
+      el.removeAttribute(MARK);
+    });
+    marked = [];
+  }
+
+  // Port of SingleFile's markSelectedContent() (simplified: element-level
+  // marking only, since the vendored core has no text-index support).
+  function markSelection() {
     var selection = window.getSelection();
-    if (!selection || selection.rangeCount === 0) {
-      return null;
+    if (!selection || !selection.rangeCount) {
+      return false;
     }
-    var range = selection.getRangeAt(0);
-    var root = range.commonAncestorContainer;
-    if (root.nodeType === 3) {
-      root = root.parentElement;
-    }
-    if (
-      root &&
-      root.nodeType === 1 &&
-      root !== document.body &&
-      root !== document.documentElement
-    ) {
-      return [elementPath(root)];
-    }
-    var paths = [];
-    Array.prototype.forEach.call(document.body.children, function (child) {
-      if (range.intersectsNode(child)) {
-        paths.push(elementPath(child));
+    var found = false;
+    for (var r = 0; r < selection.rangeCount; r++) {
+      var range = selection.getRangeAt(r);
+      if (!range || !range.commonAncestorContainer) {
+        continue;
       }
-    });
-    return paths.length ? paths : null;
+      var walker = document.createTreeWalker(range.commonAncestorContainer);
+      var rangeFound = false;
+      var finished = false;
+      while (!finished) {
+        if (
+          rangeFound ||
+          walker.currentNode === range.startContainer ||
+          walker.currentNode === range.endContainer
+        ) {
+          rangeFound = true;
+          if (
+            range.startContainer !== range.endContainer ||
+            range.startOffset !== range.endOffset
+          ) {
+            found = true;
+            markNode(walker.currentNode);
+          }
+          if (
+            range.startContainer === range.endContainer &&
+            range.startOffset === 0 &&
+            range.endOffset === 0 &&
+            (walker.currentNode.tagName === 'IMG' ||
+              walker.currentNode.tagName === 'VIDEO')
+          ) {
+            found = true;
+            markNode(walker.currentNode);
+          }
+        }
+        if (found && walker.currentNode === range.startContainer) {
+          markParents(walker.currentNode);
+        }
+        if (walker.currentNode === range.endContainer) {
+          finished = true;
+        } else {
+          walker.nextNode();
+        }
+      }
+    }
+    return found;
   }
 
-  function extractSelection(content, paths) {
-    var parsed = new DOMParser().parseFromString(content, 'text/html');
-    var head = parsed.head ? parsed.head.innerHTML : '';
-    var pieces = [];
-    paths.forEach(function (path) {
-      var el = parsed.querySelector(path);
-      if (el) {
-        pieces.push(el.outerHTML);
-      }
-    });
-    if (!pieces.length) {
-      return content;
+  // Manual selection: the content script already marked the Highlighter
+  // element. Extend that mark to its ancestors so the core can reach it.
+  function markBuiltIn() {
+    var already = document.querySelectorAll('[' + MARK + ']');
+    if (!already.length) {
+      return false;
     }
-    return (
-      '<!DOCTYPE html><html><head><meta charset="utf-8">' +
-      head +
-      '</head><body>' +
-      pieces.join('\n') +
-      '</body></html>'
-    );
+    Array.prototype.forEach.call(already, function (el) {
+      if (marked.indexOf(el) === -1) {
+        marked.push(el);
+      }
+      markParents(el);
+    });
+    return true;
   }
 
   try {
@@ -104,21 +142,23 @@
     }
 
     var config = payload.config || {};
-    // Manual selection marks the real element with SingleFile's own
-    // data-single-file-selected-content attribute and uses its built-in
-    // selected mode. The toolbar selection tool falls back to CSS paths.
-    var builtInSelected = !!config.builtInSelected;
-    var paths = config.selected && !builtInSelected ? getSelectionPaths() : null;
-    if (config.selected && !builtInSelected && !paths) {
-      send('', 'No selection');
-      return;
+    var selected = !!config.selected;
+    var ok = false;
+    if (selected) {
+      ok = config.builtInSelected ? markBuiltIn() : markSelection();
+      if (!ok) {
+        unmarkAll();
+        send('', 'No selection');
+        return;
+      }
     }
+
     var snapshotConfig = {};
     for (var key in config) {
       snapshotConfig[key] = config[key];
     }
     delete snapshotConfig.builtInSelected;
-    snapshotConfig.selected = builtInSelected;
+    snapshotConfig.selected = selected;
 
     window.singlefile
       .getPageData(snapshotConfig, {
@@ -127,16 +167,15 @@
         },
       })
       .then(function (data) {
-        var content = (data && data.content) || '';
-        if (paths) {
-          content = extractSelection(content, paths);
-        }
-        send(content);
+        unmarkAll();
+        send((data && data.content) || '');
       })
       .catch(function (e) {
+        unmarkAll();
         send('', String((e && e.message) || e));
       });
   } catch (e) {
+    unmarkAll();
     send('', String((e && e.message) || e));
   }
 })();
