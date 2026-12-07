@@ -65,6 +65,8 @@ export interface ToolContext<T, Out> {
   captureVisibleTab: any;
   copyToClipboard: (text: string, options?: CopyToClipboardOptions) => void;
   createAndDownloadFile: (fileName: string, content: string | Blob) => void;
+  /** Capture the current page as a self-contained HTML string via SingleFile. */
+  captureHtml: (options?: { selected?: boolean }) => Promise<string>;
   pangu: (content: string) => Promise<string>;
   antd: typeof antd;
   React: typeof React;

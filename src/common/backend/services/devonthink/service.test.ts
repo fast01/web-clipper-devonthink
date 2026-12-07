@@ -41,8 +41,8 @@ describe('DevonThinkService', () => {
 
   test('html mode uses createHTML with both source and location', async () => {
     Container.set(IContentScriptService, {
-      getPageHtml: async () => '<h1>hello</h1>',
-    } as IContentScriptService);
+      getSingleFileData: async () => '<h1>hello</h1>',
+    } as unknown as IContentScriptService);
     const service = new DevonThinkService({ ...config, format: 'html' });
     await service.createDocument(request);
     expect(openedUrl).toContain('x-devonthink://createHTML?');

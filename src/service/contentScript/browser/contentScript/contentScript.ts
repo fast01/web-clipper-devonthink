@@ -100,6 +100,18 @@ class ContentScriptService implements IContentScriptService {
         }));
       };
       try {
+        if (cfg.selected) {
+          const selection = (window as any).getSelection();
+          if (!selection || selection.rangeCount === 0) {
+            send('', 'No selection');
+            return;
+          }
+          const range = selection.getRangeAt(0);
+          let root: any = range.commonAncestorContainer;
+          if (root.nodeType === 3) root = root.parentElement;
+          // SingleFile keeps elements marked with this attribute and drops the rest.
+          if (root && root.setAttribute) root.setAttribute('data-single-file-selected-content', '');
+        }
         (window as any).singlefile
           .getPageData(cfg, { fetch: (...args: any[]) => fetch.apply(window, args as any) })
           .then((data: any) => send(data.content))

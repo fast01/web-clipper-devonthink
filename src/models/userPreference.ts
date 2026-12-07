@@ -234,6 +234,8 @@ builder
           captureVisibleTab: tabService.captureVisibleTab,
           copyToClipboard,
           createAndDownloadFile,
+          captureHtml: (options?: { selected?: boolean }) =>
+            contentScriptService.getSingleFileData(options),
           antd,
           React,
           pangu,

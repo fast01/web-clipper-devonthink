@@ -50,9 +50,8 @@ export default class DevonThinkService implements DocumentService {
       // HTML mode: DEVONthink 4.4.2 silently ignores createHTML when `location`
       // is absent. With both source and location, source content is preserved
       // and location only supplies URL metadata (it does NOT re-download).
-      // Phase 1 gets the raw page HTML via the content script; phase 2 will
-      // replace this with a SingleFile self-contained snapshot.
-      const html = await Container.get(IContentScriptService).getPageHtml();
+      // Phase 2: SingleFile self-contained snapshot (CSS/images inlined).
+      const html = await Container.get(IContentScriptService).getSingleFileData();
       parts.push(urlParam('source', html));
       if (info.url) parts.push(urlParam('location', info.url));
     } else {
