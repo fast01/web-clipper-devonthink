@@ -1,5 +1,11 @@
 # 整合进度（devonthink-integration 分支）
 
+## 17:20 补充：Folder Action 挂载成功 + 实测通过
+- 挂载脚本两次修正：folder action 按 name 引用（非 path）、`(path to ...)` 返回 alias 无 name 属性。最终脚本遍历 `every folder action` 按 path 找 Downloads（POSIX 带/不带斜杠 + HFS 三种比对），从 POSIX path 拆出文件夹名，`make new folder action ... {name, path}`。用户已在脚本编辑器运行成功，弹窗确认挂载。
+- 解码 `~/Library/Preferences/com.apple.FolderActionsDispatcher.plist` 确认：`folderActionsEnabled=true`，Downloads 上挂 `DEVONthink - Import Web Clipper.scpt`，脚本 enabled=true。
+- **实测发现并修复 Folder Action 脚本自身 bug**：`added_items` 也是 alias，`name of theItem` 报 -1728，try 吞错导致静默失败。改为从 `POSIX path of theItem` 拆 basename；同时加日志到 `/tmp/web-clipper-folder-action.log`。重新编译安装后实测：测试文件 4 秒内被 import 到 DT Global Inbox 并移入废纸篓，日志显示 triggered → imported → moved to trash。
+- 测试残留文件已移入废纸篓；修复版脚本已同步到 web-clipper-ex/scripts/。
+
 ## 16:45 补充： Folder Action 自动导入超大剪藏
 - 调研确认：DT 4.4.2 的 URL 命令（本机帮助文档核对，与官网 3.8.2 一致）**没有** run script / import file / add to inbox，内置脚本无法用 URL 触发；DT 导入 HTML 的途径为 createHTML(source+location)、AppleScript `import ... to incoming group`、Inbox 监听目录、Folder Actions、Save 对话框 Inbox 别名、拖放、Server web 上传、MCP server（Sequoia+）。
 - 新增 `scripts/DEVONthink - Import Web Clipper.applescript`：挂载到下载目录的 Folder Action，仅处理 `DTCLIP-` 前缀文件，import 到 Global Inbox 后移入废纸篓（不永久删除）。已编译到 `~/Library/Scripts/Folder Action Scripts/`，**挂载需用户手动在 Finder > 右键 Downloads > Services > Folder Actions Setup 完成**（本会话 System Events/Finder 自动化权限被拒 -10004）。
