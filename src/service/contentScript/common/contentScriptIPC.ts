@@ -18,6 +18,8 @@ export class ContentScriptChannel implements IServerChannel {
         return this.service.checkStatus();
       case 'getPageUrl':
         return this.service.getPageUrl();
+      case 'getPageHtml':
+        return this.service.getPageHtml();
       case 'toggle': {
         return this.service.toggle(arg[0]);
       }
@@ -58,5 +60,8 @@ export class ContentScriptChannelClient implements IContentScriptService {
   };
   getPageUrl = async (): Promise<string> => {
     return this.channel.call('getPageUrl');
+  };
+  getPageHtml = async (): Promise<string> => {
+    return this.channel.call('getPageHtml');
   };
 }

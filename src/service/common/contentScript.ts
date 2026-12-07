@@ -12,6 +12,7 @@ export interface IContentScriptService {
   runScript(id: string, lifeCycle: 'run' | 'destroy'): Promise<void>;
   getSelectionMarkdown(): Promise<string>;
   getPageUrl(): Promise<string>;
+  getPageHtml(): Promise<string>;
 }
 
 export const IContentScriptService = new Token<IContentScriptService>('IContentScriptService');

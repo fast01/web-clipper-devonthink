@@ -62,6 +62,9 @@ class ContentScriptService implements IContentScriptService {
   async getPageUrl() {
     return location.href;
   }
+  async getPageHtml() {
+    return document.documentElement.outerHTML;
+  }
   async toggleLoading() {
     const loadIngStyle = styles['web-clipper-loading-box'];
     if ($(`.${loadIngStyle}`).length === 0) {
