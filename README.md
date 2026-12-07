@@ -102,9 +102,9 @@ specialized for **DEVONthink** and **self-contained HTML capture**.
 - ESC 可取消选区或正在进行的保存；保存中提示条会显示「按 ESC 取消」。
 
 ### 5. 启用超限文件自动导入（可选，需 macOS）
+> 需要手动安装 "Folder Action" 挂在脚本。
 
 扩展产物包含 `scripts/` 子目录：
-
 - `scripts/Mount Folder Action.applescript`：一次性挂载脚本。用「脚本编辑器」打开并运行，
   按提示授予自动化权限；它会把下面的 Folder Action 挂到 `~/Downloads`。
 - `scripts/DEVONthink - Import Web Clipper.applescript`：实际的 Folder Action。
