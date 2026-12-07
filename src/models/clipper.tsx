@@ -262,7 +262,9 @@ const model = new DvaModelBuilder(defaultState, 'clipper')
       return;
     }
     if (response?.downloadedInstead) {
-      message.info('内容过大，已下载文件，请拖入 DEVONthink 全局收件箱');
+      message.info(
+        '内容过大，已下载为 DTCLIP- 文件；若已启用 Folder Action，将自动导入 DEVONthink 全局收件箱，否则请手动拖入'
+      );
       return;
     }
     yield put(

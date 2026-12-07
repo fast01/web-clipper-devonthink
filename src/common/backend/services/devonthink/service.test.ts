@@ -104,14 +104,34 @@ describe('DevonThinkService', () => {
     expect(openedUrl).toBe('');
   });
 
-  test('oversized HTML falls back to a downloaded file', async () => {
+  test('oversized HTML falls back to a DTCLIP-prefixed downloaded file', async () => {
     Container.set(IContentScriptService, {
       getSingleFileData: async () => `<h1>${'x'.repeat(1_800_000)}</h1>`,
     } as unknown as IContentScriptService);
-    const service = new DevonThinkService({ ...config, format: 'html' });
-    const result = await service.createDocument(request);
-    expect(result).toEqual({ downloadedInstead: true });
-    expect(openedUrl).toBe('');
+    const clicks: string[] = [];
+    const originalClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      clicks.push(this.download);
+    };
+    Object.defineProperty(URL, 'createObjectURL', {
+      writable: true,
+      value: () => 'blob:test',
+      configurable: true,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      writable: true,
+      value: () => undefined,
+      configurable: true,
+    });
+    try {
+      const service = new DevonThinkService({ ...config, format: 'html' });
+      const result = await service.createDocument(request);
+      expect(result).toEqual({ downloadedInstead: true });
+      expect(openedUrl).toBe('');
+      expect(clicks).toEqual(['DTCLIP-Test page.html']);
+    } finally {
+      HTMLAnchorElement.prototype.click = originalClick;
+    }
   });
 
   test('destination accepts a bare UUID and strips item link scheme', async () => {

@@ -1,5 +1,10 @@
 # 整合进度（devonthink-integration 分支）
 
+## 16:45 补充： Folder Action 自动导入超大剪藏
+- 调研确认：DT 4.4.2 的 URL 命令（本机帮助文档核对，与官网 3.8.2 一致）**没有** run script / import file / add to inbox，内置脚本无法用 URL 触发；DT 导入 HTML 的途径为 createHTML(source+location)、AppleScript `import ... to incoming group`、Inbox 监听目录、Folder Actions、Save 对话框 Inbox 别名、拖放、Server web 上传、MCP server（Sequoia+）。
+- 新增 `scripts/DEVONthink - Import Web Clipper.applescript`：挂载到下载目录的 Folder Action，仅处理 `DTCLIP-` 前缀文件，import 到 Global Inbox 后移入废纸篓（不永久删除）。已编译到 `~/Library/Scripts/Folder Action Scripts/`，**挂载需用户手动在 Finder > 右键 Downloads > Services > Folder Actions Setup 完成**（本会话 System Events/Finder 自动化权限被拒 -10004）。
+- 超限下载文件名加 `DTCLIP-` 前缀，提示文案说明 Folder Action 自动导入或手动拖入；新增单测断言前缀。
+
 ## 阶段 1：DEVONthink 目标 ✅
 - `46f136d` content script 加 getPageHtml() IPC
 - `993636b` devonthink 后端服务（MD + HTML、destination、tags、格式表单）

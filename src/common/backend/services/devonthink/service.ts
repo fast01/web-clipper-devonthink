@@ -73,7 +73,10 @@ export default class DevonThinkService implements DocumentService {
       type: extension === 'html' ? 'text/html' : 'text/markdown',
     });
     const anchor = document.createElement('a');
-    anchor.download = `${(title || 'web-clip').replace(/[\\/:*?"<>|]/g, '_')}.${extension}`;
+    // The DTCLIP- prefix lets the Folder Action attached to the download
+    // folder import only our clips into DEVONthink, leaving other downloads
+    // untouched. See scripts/DEVONthink - Import Web Clipper.applescript.
+    anchor.download = `DTCLIP-${(title || 'web-clip').replace(/[\\/:*?"<>|]/g, '_')}.${extension}`;
     anchor.href = URL.createObjectURL(blob);
     anchor.click();
     window.setTimeout(() => URL.revokeObjectURL(anchor.href), 0);
