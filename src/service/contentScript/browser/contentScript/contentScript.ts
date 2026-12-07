@@ -92,56 +92,51 @@ class ContentScriptService implements IContentScriptService {
       maxResourceSizeEnabled: false,
     };
     const requestId = Math.random().toString(36).slice(2);
+    // Data is carried by a non-executable script element and the runner is an
+    // external extension script. Injecting an inline <script> is blocked by
+    // strict page Content-Security-Policy directives.
+    const requestElement = document.createElement('script');
+    requestElement.id = 'web-clipper-singlefile-request';
+    requestElement.type = 'application/json';
+    requestElement.textContent = JSON.stringify({
+      id: requestId,
+      config,
+      eventName: EVENT,
+    });
+
     const runner = document.createElement('script');
-    runner.textContent = `(${function (id: string, cfg: any, eventName: string) {
-      const send = (content: string, error?: string) => {
-        document.dispatchEvent(new CustomEvent(eventName, {
-          detail: { id, content, error },
-        }));
-      };
-      try {
-        if (!(window as any).singlefile || typeof (window as any).singlefile.getPageData !== 'function') {
-          send('', 'SingleFile Core not loaded (window.singlefile undefined)');
-          return;
-        }
-        if (cfg.selected) {
-          const selection = (window as any).getSelection();
-          if (!selection || selection.rangeCount === 0) {
-            send('', 'No selection');
-            return;
-          }
-          const range = selection.getRangeAt(0);
-          let root: any = range.commonAncestorContainer;
-          if (root.nodeType === 3) root = root.parentElement;
-          // SingleFile keeps elements marked with this attribute and drops the rest.
-          if (root && root.setAttribute) root.setAttribute('data-single-file-selected-content', '');
-        }
-        (window as any).singlefile
-          .getPageData(cfg, { fetch: (...args: any[]) => fetch.apply(window, args as any) })
-          .then((data: any) => send(data.content))
-          .catch((e: any) => send('', String(e && e.message || e)));
-      } catch (e: any) {
-        send('', String(e && e.message || e));
-      }
-    }.toString()})(${JSON.stringify(requestId)}, ${JSON.stringify(config)}, ${JSON.stringify(EVENT)});`;
+    runner.id = 'web-clipper-singlefile-runner';
+    runner.src = chrome.runtime.getURL(getResourcePath('SingleFile/single-file-runner.js'));
+
+    let onResult: (event: Event) => void;
+    const cleanup = () => {
+      document.removeEventListener(EVENT, onResult);
+      runner.remove();
+      requestElement.remove();
+    };
 
     return new Promise<string>((resolve, reject) => {
       const timeout = window.setTimeout(() => {
-        document.removeEventListener(EVENT, onResult);
-        runner.remove();
+        cleanup();
         reject(new Error('SingleFile capture timed out (60s)'));
       }, 60000);
-      const onResult = (event: Event) => {
+      onResult = (event: Event) => {
         const detail = (event as CustomEvent).detail;
         if (!detail || detail.id !== requestId) return;
         window.clearTimeout(timeout);
-        document.removeEventListener(EVENT, onResult);
-        runner.remove();
+        cleanup();
         if (detail.error) reject(new Error(detail.error));
         else resolve(detail.content);
       };
       document.addEventListener(EVENT, onResult);
-      (document.head || document.documentElement).appendChild(runner);
+      runner.onerror = () => {
+        window.clearTimeout(timeout);
+        cleanup();
+        reject(new Error('Failed to load SingleFile runner'));
+      };
+      const parent = document.head || document.documentElement;
+      parent.appendChild(requestElement);
+      parent.appendChild(runner);
     });
   }
   async toggleLoading() {

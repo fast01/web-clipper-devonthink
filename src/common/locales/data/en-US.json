@@ -1,4 +1,6 @@
 {
+  "backend.services.devonthink.name": "DEVONthink",
+  "backend.services.obsidian.name": "Obsidian",
   "backend.services.obsidian.clipboardFailed": "Could not copy the content to the clipboard. Please focus the Web Clipper window and try saving again.",
   "auth.modal.title": "Account Config",
   "backend.error.store": "The extensions gallery cannot be scripted.",
